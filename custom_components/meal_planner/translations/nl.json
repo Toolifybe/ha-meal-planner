@@ -1,7 +1,55 @@
 {
+  "config": {
+    "step": {
+      "user": {
+        "title": "Maaltijdplanner",
+        "description": "Plan je avondmaaltijden per week, beheer recepten en maak boodschappenlijsten. Je recepten en planning staan in /config/meal_planner_*.json."
+      }
+    },
+    "abort": {
+      "already_configured": "De maaltijdplanner is al ingesteld.",
+      "single_instance_allowed": "De maaltijdplanner is al ingesteld."
+    }
+  },
+  "issues": {
+    "deprecated_yaml": {
+      "title": "Haal `meal_planner:` uit configuration.yaml",
+      "description": "De maaltijdplanner stel je nu in via **Instellingen → Apparaten & diensten**. Je instelling uit configuration.yaml is daar automatisch naartoe verhuisd, met alle recepten en planning.\n\nHaal de regel `meal_planner:` uit configuration.yaml en herstart Home Assistant om deze melding op te lossen."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "dinner_today": {
+        "name": "Avondeten vandaag",
+        "state_attributes": {
+          "recipe_id": {
+            "name": "Recept-ID"
+          },
+          "no_cook": {
+            "name": "Geen kookavond"
+          },
+          "note": {
+            "name": "Notitie"
+          },
+          "image": {
+            "name": "Afbeelding"
+          },
+          "date": {
+            "name": "Datum"
+          },
+          "week": {
+            "name": "Week"
+          }
+        }
+      }
+    }
+  },
   "exceptions": {
     "empty_name": {
       "message": "De naam van het recept mag niet leeg zijn."
+    },
+    "not_loaded": {
+      "message": "De maaltijdplanner is niet geladen. Kijk bij Instellingen → Apparaten & diensten."
     }
   },
   "services": {

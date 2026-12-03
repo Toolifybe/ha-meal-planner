@@ -1,7 +1,7 @@
 # 🍽️ Meal Planner for Home Assistant
 
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg)](https://hacs.xyz)
-![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)
+![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)
 
 Plan your weekly dinners, manage recipes, and auto-generate a shopping list — all from your HA dashboard.
 
@@ -34,6 +34,8 @@ Plan your weekly dinners, manage recipes, and auto-generate a shopping list — 
 - 🎨 **Home Assistant look** — follows your theme (light and dark) and primary color, Material Design icons
 - ⚙️ **Visual editor** — title, default persons, random category, readonly
 - 🛡️ **Safe storage** — atomic writes with a `.bak` backup
+- 🍽️ **Sensor "Dinner today"** — tonight's dinner for automations and dashboards
+- 🧩 **Set up from the UI** — Settings → Devices & services, reload without restarting
 
 ---
 
@@ -47,11 +49,10 @@ Plan your weekly dinners, manage recipes, and auto-generate a shopping list — 
 
 ### Step 2: Download & restart HA
 
-### Step 3: Add to configuration.yaml
+### Step 3: Add the integration
 
-```yaml
-meal_planner:
-```
+**Settings → Devices & services → Add integration → Meal Planner**. There is nothing
+to fill in. (Since v3.0.0 no `meal_planner:` in configuration.yaml is needed.)
 
 ### Step 4: Add card
 
@@ -65,6 +66,20 @@ update, so the browser always gets the new file. If you added
 `/local/community/ha-meal-planner/meal-planner-card.js` by hand earlier, remove it under
 **Settings → Dashboards → ⋮ → Resources**. Dashboards in YAML mode: add
 `/meal_planner/meal-planner-card.js` as a JavaScript module yourself.
+
+### Upgrading from v2
+
+Your recipes, plans and shopping lists stay where they are (`/config/meal_planner_*.json`)
+and in the same format: nothing is converted. To be extra safe:
+
+1. Make a Home Assistant backup first (**Settings → System → Backups**).
+2. Update via Marketplace and restart Home Assistant.
+3. The first start of v3 copies all data files once to `/config/meal_planner_backup_v2/`.
+   That copy is never overwritten.
+4. Your `meal_planner:` line is moved to **Devices & services** automatically. A repair
+   message then asks you to remove the line from configuration.yaml and restart.
+
+Going back to v2.2.0 is possible: the data format is the same.
 
 ### Card options
 
@@ -108,15 +123,26 @@ Combine with HA's per-user dashboards (**Settings → Dashboards**) to give diff
 ```
 ha-meal-planner/
 ├── .github/workflows/release.yml   ← GitHub release per tag (Marketplace updates)
+├── .github/workflows/tests.yml     ← pytest on every push
+├── tests/                          ← pytest-homeassistant-custom-component
 ├── hacs.json
 ├── README.md
 ├── LICENSE
 └── custom_components/
     └── meal_planner/
-        ├── __init__.py
+        ├── __init__.py       # setup, YAML import, websocket
+        ├── config_flow.py    # set up from the UI (one entry)
+        ├── const.py
+        ├── card.py           # serves the card, dashboard resource
+        ├── importer.py       # recipe import from a web page
+        ├── sensor.py         # sensor "Dinner today"
+        ├── services.py       # actions
+        ├── store.py          # data files, one-time backup
+        ├── views.py          # HTTP API used by the card
+        ├── icons.json
         ├── manifest.json
         ├── services.yaml
-        ├── translations/     # action names, descriptions and error messages (en, nl)
+        ├── translations/     # UI texts, sensor, actions, errors (en, nl)
         ├── brand/            # icon (light and dark), Home Assistant 2026.3+
         └── frontend/
             └── meal-planner-card.js
@@ -127,12 +153,14 @@ ha-meal-planner/
 ## 🗑️ Removing the integration
 
 1. Remove the card(s) from your dashboards.
-2. Delete the `meal_planner:` line from `configuration.yaml`.
+2. **Settings → Devices & services → Meal Planner → ⋮ → Delete** (and delete a
+   `meal_planner:` line from configuration.yaml if you still have one).
 3. In **Marketplace**, open Meal Planner → **⋮** → **Remove**, then restart Home Assistant.
 4. Under **Settings → Dashboards → ⋮ → Resources**, delete `/meal_planner/meal-planner-card.js`
    (and `/local/community/ha-meal-planner/meal-planner-card.js` if you still had it).
 5. Optional: delete the folder `/config/www/community/ha-meal-planner/`.
-6. Your data stays in `/config/meal_planner_*.json` (plus `.bak` files). Keep them to
+6. Your data stays in `/config/meal_planner_*.json` (plus `.bak` files and the folder
+   `meal_planner_backup_v2/`): removing the integration never deletes it. Keep them to
    reinstall later with all recipes and plans, or delete them to remove everything.
 
 ---
@@ -196,6 +224,36 @@ Returns tonight's dinner as a response (`recipe`, `nocook`, `note`, `day`, `date
 ```yaml
 action: meal_planner.get_todays_dinner
 response_variable: dinner
+```
+
+### Sensor `sensor.meal_planner_dinner_today`
+
+Tonight's dinner: the recipe name, or the no-cook choice (e.g. 🍴 Restaurant). `unknown`
+when nothing is planned. Updates at once when the planning changes and just after midnight.
+
+| Attribute | Description |
+|-----------|-------------|
+| `recipe_id` | ID of the recipe (or empty) |
+| `no_cook` | `true` for a no-cook night |
+| `note` | Day note |
+| `image` | Recipe image link (uploaded photos are left out to keep the database small) |
+| `date`, `week` | Today's date and ISO week |
+
+```yaml
+# Example: notification at 16:00 with tonight's dinner
+triggers:
+  - trigger: time
+    at: "16:00:00"
+conditions:
+  - condition: not
+    conditions:
+      - condition: state
+        entity_id: sensor.meal_planner_dinner_today
+        state: ["unknown", "unavailable"]
+actions:
+  - action: notify.mobile_app_phone
+    data:
+      message: "Tonight: {{ states('sensor.meal_planner_dinner_today') }}"
 ```
 
 Live updates use the websocket command `meal_planner/subscribe`, which works for
@@ -356,6 +414,15 @@ labels:
 ---
 
 ## 📋 Changelog
+
+### v3.0.0
+- 🧩 Set up from **Settings → Devices & services** (config flow, one entry). An existing `meal_planner:` line is imported automatically, followed by a repair message to remove it
+- 🔄 Reload or disable the integration without restarting Home Assistant
+- 🍽️ New sensor **Dinner today** (`sensor.meal_planner_dinner_today`) with recipe ID, no-cook, note, image, date and week; updates instantly and at midnight
+- 🛡️ Data stays in the same files and format; the first start copies them once to `/config/meal_planner_backup_v2/`. Removing the integration never deletes data
+- 🗂️ Code split into modules (config flow, store, views, importer, card, sensor, services)
+- 🧪 Automated tests (pytest-homeassistant-custom-component), run on every push
+- ⚠️ Requires Home Assistant 2024.4 or newer
 
 ### v2.2.0
 - ⚠️ `meal_planner.add_recipe` with an empty name now gives a clear error instead of silently doing nothing

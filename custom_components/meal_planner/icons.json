@@ -1,0 +1,17 @@
+{
+  "entity": {
+    "sensor": {
+      "dinner_today": {
+        "default": "mdi:silverware-fork-knife"
+      }
+    }
+  },
+  "services": {
+    "add_recipe": {
+      "service": "mdi:book-plus"
+    },
+    "get_todays_dinner": {
+      "service": "mdi:food"
+    }
+  }
+}

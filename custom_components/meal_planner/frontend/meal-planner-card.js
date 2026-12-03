@@ -1,9 +1,9 @@
 /**
  * Meal Planner Card for Home Assistant
- * v2.2.0
+ * v3.0.0
  */
 
-const MP_VERSION = "2.2.0";
+const MP_VERSION = "3.0.0";
 
 
 const DEFAULT_LABELS = {

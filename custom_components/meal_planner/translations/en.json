@@ -1,7 +1,55 @@
 {
+  "config": {
+    "step": {
+      "user": {
+        "title": "Meal Planner",
+        "description": "Plan your weekly dinners, manage recipes and make shopping lists. Your recipes and plans are stored in /config/meal_planner_*.json."
+      }
+    },
+    "abort": {
+      "already_configured": "Meal Planner is already set up.",
+      "single_instance_allowed": "Meal Planner is already set up."
+    }
+  },
+  "issues": {
+    "deprecated_yaml": {
+      "title": "Remove `meal_planner:` from configuration.yaml",
+      "description": "Meal Planner is now set up from **Settings → Devices & services**. Your setup from configuration.yaml has been moved there automatically, with all recipes and plans.\n\nRemove the line `meal_planner:` from configuration.yaml and restart Home Assistant to fix this issue."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "dinner_today": {
+        "name": "Dinner today",
+        "state_attributes": {
+          "recipe_id": {
+            "name": "Recipe ID"
+          },
+          "no_cook": {
+            "name": "No-cook night"
+          },
+          "note": {
+            "name": "Note"
+          },
+          "image": {
+            "name": "Image"
+          },
+          "date": {
+            "name": "Date"
+          },
+          "week": {
+            "name": "Week"
+          }
+        }
+      }
+    }
+  },
   "exceptions": {
     "empty_name": {
       "message": "The recipe name cannot be empty."
+    },
+    "not_loaded": {
+      "message": "Meal Planner is not loaded. Check Settings → Devices & services."
     }
   },
   "services": {
