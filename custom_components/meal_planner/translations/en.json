@@ -13,7 +13,7 @@
   },
   "issues": {
     "deprecated_yaml": {
-      "title": "Remove `meal_planner:` from configuration.yaml",
+      "title": "Remove meal_planner: from configuration.yaml",
       "description": "Meal Planner is now set up from **Settings → Devices & services**. Your setup from configuration.yaml has been moved there automatically, with all recipes and plans.\n\nRemove the line `meal_planner:` from configuration.yaml and restart Home Assistant to fix this issue."
     }
   },

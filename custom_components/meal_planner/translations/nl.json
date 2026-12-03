@@ -13,7 +13,7 @@
   },
   "issues": {
     "deprecated_yaml": {
-      "title": "Haal `meal_planner:` uit configuration.yaml",
+      "title": "Haal meal_planner: uit configuration.yaml",
       "description": "De maaltijdplanner stel je nu in via **Instellingen → Apparaten & diensten**. Je instelling uit configuration.yaml is daar automatisch naartoe verhuisd, met alle recepten en planning.\n\nHaal de regel `meal_planner:` uit configuration.yaml en herstart Home Assistant om deze melding op te lossen."
     }
   },
