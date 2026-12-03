@@ -2,6 +2,8 @@ name: Release
 
 # Bij elke tag v<x.y.z> een GitHub-release maken, zodat de Marketplace de update toont
 # in Instellingen → Updates. De notities komen uit de changelog in README.md.
+# Een tag met een achtervoegsel (v3.0.0-beta.1) wordt een pre-release: enkel zichtbaar
+# voor wie in de Marketplace "Pre-releases opnemen" aanzet.
 on:
   push:
     tags:
@@ -19,6 +21,7 @@ jobs:
       - name: Versie controleren
         run: |
           TAG="${GITHUB_REF_NAME#v}"
+          TAG="${TAG%%-*}"   # v3.0.0-beta.1 → 3.0.0
           JS=$(grep -oP 'MP_VERSION = "\K[0-9.]+' custom_components/meal_planner/frontend/meal-planner-card.js)
           MANIFEST=$(python3 -c "import json; print(json.load(open('custom_components/meal_planner/manifest.json'))['version'])")
           echo "tag=$TAG js=$JS manifest=$MANIFEST"
@@ -29,7 +32,8 @@ jobs:
 
       - name: Notities uit de changelog halen
         run: |
-          awk -v v="### ${GITHUB_REF_NAME}" '
+          BASE="${GITHUB_REF_NAME%%-*}"
+          awk -v v="### ${BASE}" '
             $0 == v { on = 1; next }
             on && /^### / { exit }
             on && /^## / { exit }
@@ -43,3 +47,4 @@ jobs:
         with:
           name: ${{ github.ref_name }}
           body_path: notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
