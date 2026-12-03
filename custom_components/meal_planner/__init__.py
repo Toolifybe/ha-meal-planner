@@ -1,6 +1,7 @@
 """Meal Planner integration for Home Assistant."""
 import asyncio
 import html
+import ipaddress
 import json
 import logging
 import os
@@ -8,12 +9,14 @@ import re
 import shutil
 import uuid
 from datetime import date, datetime
+from urllib.parse import urljoin, urlsplit
 
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util import dt as dt_util
 
 DOMAIN = "meal_planner"
@@ -270,7 +273,7 @@ async def async_setup(hass: HomeAssistant, config: dict):
     async def handle_add_recipe(call: ServiceCall):
         recipe = _new_recipe(dict(call.data))
         if not recipe["name"]:
-            return
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="empty_name")
         await store.update(store.recipes, [], lambda recipes: recipes.append(recipe))
         store.fire("recipes")
 
@@ -799,6 +802,31 @@ def _parse_recipe_page(raw, url):
     }
 
 
+MAX_REDIRECTS = 5
+
+
+class BlockedUrlError(ValueError):
+    """The import URL points to the local network or the HA machine itself."""
+
+
+async def _check_public_url(url: str) -> None:
+    """Only fetch pages on the internet: every address the host name resolves to must
+    be public, so the import cannot be used to reach devices on the home network."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise BlockedUrlError("Geef een volledige link op (https://...)")
+    try:
+        infos = await asyncio.get_running_loop().getaddrinfo(parts.hostname, parts.port or None)
+    except OSError as err:
+        raise ValueError("Kon de pagina niet ophalen. Probeer een andere URL.") from err
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        if ip.version == 6 and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        if not ip.is_global:
+            raise BlockedUrlError("Links naar het lokale netwerk worden niet opgehaald")
+
+
 class ImportRecipeView(HomeAssistantView):
     url = "/api/meal_planner/import_recipe"
     name = "api:meal_planner:import_recipe"
@@ -820,11 +848,24 @@ class ImportRecipeView(HomeAssistantView):
         }
         try:
             session = async_get_clientsession(hass)
-            async with session.get(url, headers=headers, timeout=aiohttp.ClientTimeout(total=15)) as resp:
-                if resp.status != 200:
-                    return self.json({"error": f"Pagina niet bereikbaar (HTTP {resp.status})"})
-                raw = await resp.text(errors="replace")
+            # Redirects zelf volgen, zodat ook elke doorverwijzing gecontroleerd wordt.
+            for _ in range(MAX_REDIRECTS + 1):
+                await _check_public_url(url)
+                async with session.get(url, headers=headers, allow_redirects=False,
+                                       timeout=aiohttp.ClientTimeout(total=15)) as resp:
+                    if resp.status in (301, 302, 303, 307, 308) and resp.headers.get("Location"):
+                        url = urljoin(url, resp.headers["Location"])
+                        continue
+                    if resp.status != 200:
+                        return self.json({"error": f"Pagina niet bereikbaar (HTTP {resp.status})"})
+                    raw = await resp.text(errors="replace")
+                    break
+            else:
+                return self.json({"error": "Te veel doorverwijzingen"})
             return self.json(_parse_recipe_page(raw, url))
+        except BlockedUrlError as err:
+            _LOGGER.warning("Meal Planner: import of %s refused: %s", url, err)
+            return self.json({"error": str(err)})
         except ValueError as err:
             return self.json({"error": str(err)})
         except Exception as err:  # network errors, timeouts

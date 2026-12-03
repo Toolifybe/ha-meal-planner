@@ -1,7 +1,7 @@
 # 🍽️ Meal Planner for Home Assistant
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
-![Version](https://img.shields.io/badge/version-2.1.1-blue.svg)
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg)](https://hacs.xyz)
+![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)
 
 Plan your weekly dinners, manage recipes, and auto-generate a shopping list — all from your HA dashboard.
 
@@ -37,15 +37,15 @@ Plan your weekly dinners, manage recipes, and auto-generate a shopping list — 
 
 ---
 
-## 📦 Installation via HACS
+## 📦 Installation via Marketplace
 
 ### Step 1: Add as custom repository
 
-1. Open **HACS** → **Integrations** → **⋮** → **Custom repositories**
-2. URL: `https://github.com/Toolifybe/ha-meal-planner`
-3. Category: **Integration**
+1. Open **Marketplace** in the Home Assistant sidebar (formerly HACS)
+2. Click the **⋮** menu (top right) → **Custom repositories**
+3. Add `https://github.com/Toolifybe/ha-meal-planner` with type **Integration**
 
-### Step 2: Install & restart HA
+### Step 2: Download & restart HA
 
 ### Step 3: Add to configuration.yaml
 
@@ -107,7 +107,7 @@ Combine with HA's per-user dashboards (**Settings → Dashboards**) to give diff
 
 ```
 ha-meal-planner/
-├── .github/workflows/release.yml   ← GitHub release per tag (HACS updates)
+├── .github/workflows/release.yml   ← GitHub release per tag (Marketplace updates)
 ├── hacs.json
 ├── README.md
 ├── LICENSE
@@ -116,11 +116,24 @@ ha-meal-planner/
         ├── __init__.py
         ├── manifest.json
         ├── services.yaml
-        ├── strings.json
+        ├── translations/     # action names, descriptions and error messages (en, nl)
         ├── brand/            # icon (light and dark), Home Assistant 2026.3+
         └── frontend/
             └── meal-planner-card.js
 ```
+
+---
+
+## 🗑️ Removing the integration
+
+1. Remove the card(s) from your dashboards.
+2. Delete the `meal_planner:` line from `configuration.yaml`.
+3. In **Marketplace**, open Meal Planner → **⋮** → **Remove**, then restart Home Assistant.
+4. Under **Settings → Dashboards → ⋮ → Resources**, delete `/meal_planner/meal-planner-card.js`
+   (and `/local/community/ha-meal-planner/meal-planner-card.js` if you still had it).
+5. Optional: delete the folder `/config/www/community/ha-meal-planner/`.
+6. Your data stays in `/config/meal_planner_*.json` (plus `.bak` files). Keep them to
+   reinstall later with all recipes and plans, or delete them to remove everything.
 
 ---
 
@@ -160,6 +173,9 @@ Files are written safely (temporary file first). The previous version is kept as
 | PUT | `/api/meal_planner/fixed_products` | Save fixed products |
 | POST | `/api/meal_planner/import_recipe` | Import recipe from URL |
 
+Recipe import only fetches pages on the internet: links to the local network or to
+the Home Assistant machine itself (also via a redirect) are refused.
+
 ---
 
 ## 🤖 HA Services
@@ -170,6 +186,8 @@ Files are written safely (temporary file first). The previous version is kept as
 |-------|------|----------|-------------|
 | `name` | string | ✅ | Name of the recipe |
 | `description` | string | ❌ | Short description |
+
+An empty name gives a clear error instead of doing nothing.
 
 ### `meal_planner.get_todays_dinner`
 
@@ -338,6 +356,14 @@ labels:
 ---
 
 ## 📋 Changelog
+
+### v2.2.0
+- ⚠️ `meal_planner.add_recipe` with an empty name now gives a clear error instead of silently doing nothing
+- 🔒 Recipe import refuses links to the local network or the Home Assistant machine itself, also after a redirect
+- 🌍 Action names, descriptions and error messages in English and Dutch (`translations/`); the unused `strings.json` is gone
+- 📐 Sections view: the card starts at full width and cannot be made narrower than half a section
+- 📖 README: how to remove the integration; installation via Marketplace (formerly HACS)
+- 🧹 `hacs.json` cleaned up (minimum Home Assistant 2023.11), `.gitignore` added, compiled Python file removed from the repo
 
 ### v2.1.1
 - 🖼️ Own icon (light and dark) in `brand/`, shown in Settings → Devices & services from Home Assistant 2026.3.

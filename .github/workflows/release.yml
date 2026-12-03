@@ -1,6 +1,6 @@
 name: Release
 
-# Bij elke tag v<x.y.z> een GitHub-release maken, zodat HACS de update toont
+# Bij elke tag v<x.y.z> een GitHub-release maken, zodat de Marketplace de update toont
 # in Instellingen → Updates. De notities komen uit de changelog in README.md.
 on:
   push:

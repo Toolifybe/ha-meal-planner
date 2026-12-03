@@ -1,9 +1,9 @@
 /**
  * Meal Planner Card for Home Assistant
- * v2.1.1
+ * v2.2.0
  */
 
-const MP_VERSION = "2.1.1";
+const MP_VERSION = "2.2.0";
 
 
 const DEFAULT_LABELS = {
@@ -634,6 +634,8 @@ class MealPlannerCard extends HTMLElement {
     return this._config?.dinner_category || cats[2] || cats[0] || "avondeten";
   }
   getCardSize() { return 6; }
+  // Sections view: full width by default, never narrower than half a section.
+  getGridOptions() { return { columns: 12, min_columns: 6 }; }
   static getStubConfig() { return {}; }
   static getConfigElement() { return document.createElement("meal-planner-card-editor"); }
 

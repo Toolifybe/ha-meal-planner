@@ -1,12 +1,4 @@
 {
   "name": "Meal Planner",
-  "description": "A simple Meal Planner",
-  "render_readme": true,
-  "domains": [
-    "meal_planner"
-  ],
-  "documentation": "https://github.com/Toolifybe/ha-meal-planner",
-  "issue_tracker": "https://github.com/Toolifybe/ha-meal-planner/issues",
-  "homeassistant": "2023.7.0",
-  "content_in_root": false
+  "homeassistant": "2023.11.0"
 }

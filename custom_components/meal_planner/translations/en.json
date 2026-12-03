@@ -1,0 +1,27 @@
+{
+  "exceptions": {
+    "empty_name": {
+      "message": "The recipe name cannot be empty."
+    }
+  },
+  "services": {
+    "add_recipe": {
+      "name": "Add recipe",
+      "description": "Add a new recipe to the meal planner.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the recipe."
+        },
+        "description": {
+          "name": "Description",
+          "description": "Short description of the recipe."
+        }
+      }
+    },
+    "get_todays_dinner": {
+      "name": "Get today's dinner",
+      "description": "Returns tonight's planned dinner (recipe, or a no-cook option such as Restaurant) as a response."
+    }
+  }
+}

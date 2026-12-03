@@ -1,0 +1,27 @@
+{
+  "exceptions": {
+    "empty_name": {
+      "message": "De naam van het recept mag niet leeg zijn."
+    }
+  },
+  "services": {
+    "add_recipe": {
+      "name": "Recept toevoegen",
+      "description": "Voegt een nieuw recept toe aan de maaltijdplanner.",
+      "fields": {
+        "name": {
+          "name": "Naam",
+          "description": "Naam van het recept."
+        },
+        "description": {
+          "name": "Beschrijving",
+          "description": "Korte beschrijving van het recept."
+        }
+      }
+    },
+    "get_todays_dinner": {
+      "name": "Avondeten van vandaag",
+      "description": "Geeft het geplande avondeten van vandaag terug (een recept, of iets zonder koken zoals Restaurant)."
+    }
+  }
+}
